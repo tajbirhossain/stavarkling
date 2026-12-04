@@ -3,9 +3,10 @@
 import Header from '@/components/Header'
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
+import { LEGAL } from '@/lib/legal'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
-type Step = 'email' | 'otp'
+type Step = 'email' | 'otp' | 'awaiting' | 'closed'
 
 const fieldClass =
   'w-full rounded-[10px] bg-white/80 border border-[rgba(154,35,73,0.35)] px-6 py-4 text-lg font-medium italic text-[#2a2a2a] placeholder:text-[#b0a8ab] placeholder:italic outline-none focus:border-brand/50 transition-colors disabled:opacity-60'
@@ -84,6 +85,14 @@ export default function AccessAuthWall() {
         error?: string
         errors?: { email?: string; form?: string }
         retryAfterSeconds?: number
+        state?: 'awaiting_approval' | 'closed'
+      }
+
+      // Not approved yet (or closed): show where they stand instead of a code.
+      if (response.status === 403 && data.state) {
+        setStep(data.state === 'awaiting_approval' ? 'awaiting' : 'closed')
+        setBusy(false)
+        return
       }
 
       if (!response.ok) {
@@ -193,7 +202,13 @@ export default function AccessAuthWall() {
               </p>
 
               <h1 className="relative mb-8 text-[40px] max-[639px]:text-[2rem] leading-12 max-[639px]:leading-tight font-semibold before:absolute before:bottom-[-1rem] before:left-0 before:h-0.5 before:w-10 before:bg-brand before:content-['']">
-                {step === 'email' ? 'PRIVATE ACCESS' : 'VERIFY ACCESS'}
+                {step === 'email'
+                  ? 'PRIVATE ACCESS'
+                  : step === 'otp'
+                    ? 'VERIFY ACCESS'
+                    : step === 'awaiting'
+                      ? 'AWAITING APPROVAL'
+                      : 'ACCESS UNAVAILABLE'}
               </h1>
 
               <p className="mb-10 max-[639px]:mb-8 pt-2 text-lg max-[639px]:text-base leading-8 max-[639px]:leading-7 font-medium">
@@ -204,6 +219,18 @@ export default function AccessAuthWall() {
                     <span className="text-brand italic">
                       Only verified applicants may continue.
                     </span>
+                  </>
+                ) : step === 'awaiting' ? (
+                  <>
+                    Your request has been received and is being reviewed personally.{' '}
+                    <span className="text-brand italic">
+                      Access opens once it is approved.
+                    </span>
+                  </>
+                ) : step === 'closed' ? (
+                  <>
+                    Thank you for your interest in <span className="italic">Universe. Decided.</span>{' '}
+                    Access cannot be offered for this request.
                   </>
                 ) : (
                   <>
@@ -263,6 +290,34 @@ export default function AccessAuthWall() {
                     />
                   </button>
                 </form>
+              ) : step === 'awaiting' ? (
+                <AwaitingApproval
+                  email={email.trim()}
+                  onBack={() => {
+                    setStep('email')
+                    setError(null)
+                  }}
+                />
+              ) : step === 'closed' ? (
+                <div className="flex flex-col gap-y-6">
+                  <p className="text-lg max-[639px]:text-base leading-8 font-medium text-[#5a5354]">
+                    If you believe this is a mistake, or have a question, write to{' '}
+                    <a href={`mailto:${LEGAL.contactEmail}`} className="inline-block whitespace-nowrap text-brand italic underline-offset-4 hover:underline">
+                      {LEGAL.contactEmail}
+                    </a>
+                    .
+                  </p>
+                  <button
+                    type="button"
+                    className="self-start text-base font-medium text-brand italic underline-offset-4 hover:underline"
+                    onClick={() => {
+                      setStep('email')
+                      setError(null)
+                    }}
+                  >
+                    Use a different email
+                  </button>
+                </div>
               ) : (
                 <form className="flex flex-col gap-y-6" onSubmit={verifyOtp} noValidate>
                   <div>
@@ -359,6 +414,94 @@ export default function AccessAuthWall() {
           </div>
         </section>
       </div>
+    </div>
+  )
+}
+
+const JOURNEY: { title: string; text: (email: string) => string; state: 'done' | 'current' | 'next' }[] = [
+  {
+    title: 'Request received',
+    text: () => 'Your application is safely with us.',
+    state: 'done',
+  },
+  {
+    title: 'Personal review',
+    text: () => 'Every request is read personally. This is where you are now.',
+    state: 'current',
+  },
+  {
+    title: 'Approval by email',
+    text: (email) => `Once approved, a message arrives at ${email || 'your email address'}.`,
+    state: 'next',
+  },
+  {
+    title: 'Enter Access',
+    text: () => 'Return here, enter the same email, and confirm with a one-time code.',
+    state: 'next',
+  },
+]
+
+/** Shown to applicants whose request has not been approved yet. */
+function AwaitingApproval({ email, onBack }: { email: string; onBack: () => void }) {
+  return (
+    <div className="flex flex-col gap-y-8">
+      <ol className="relative flex flex-col gap-y-6" aria-label="Where your request stands">
+        <span
+          aria-hidden="true"
+          className="absolute left-[15px] top-4 bottom-4 w-px bg-[rgba(154,35,73,0.25)]"
+        />
+        {JOURNEY.map((item) => (
+          <li
+            key={item.title}
+            className="relative flex gap-x-5"
+            aria-current={item.state === 'current' ? 'step' : undefined}
+          >
+            <span
+              aria-hidden="true"
+              className={`relative z-10 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm ${
+                item.state === 'done'
+                  ? 'border-brand bg-brand text-white'
+                  : item.state === 'current'
+                    ? 'border-brand bg-white text-brand shadow-[0_0_0_6px_rgba(154,35,73,0.12)]'
+                    : 'border-[rgba(154,35,73,0.3)] bg-[#f6eef0] text-[#b0a8ab]'
+              }`}
+            >
+              {item.state === 'done' ? '✓' : item.state === 'current' ? (
+                <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-brand" />
+              ) : '✦'}
+            </span>
+            <div>
+              <p
+                className={`text-lg max-[639px]:text-base font-bold tracking-wide ${
+                  item.state === 'next' ? 'text-[#767676]' : 'text-brand'
+                }`}
+              >
+                {item.title.toUpperCase()}
+                {item.state === 'current' ? (
+                  <span className="ml-3 inline-block whitespace-nowrap rounded-full border border-brand/30 px-2.5 py-0.5 align-middle text-xs font-semibold tracking-[0.18em] text-brand max-[639px]:ml-0 max-[639px]:mt-1.5 max-[639px]:block max-[639px]:w-fit">
+                    IN PROGRESS
+                  </span>
+                ) : null}
+              </p>
+              <p className="mt-1 text-base leading-7 font-medium text-[#5a5354] break-words">
+                {item.text(email)}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <p className="text-lg max-[639px]:text-base leading-8 font-medium italic text-brand">
+        There is nothing more you need to do. The outcome of the experiment remains open.
+      </p>
+
+      <button
+        type="button"
+        className="self-start text-base font-medium text-brand italic underline-offset-4 hover:underline"
+        onClick={onBack}
+      >
+        Use a different email
+      </button>
     </div>
   )
 }

@@ -168,8 +168,8 @@ const AccessApplicationStep3 = () => {
                 <span className="mb-6 block h-0.5 w-10 bg-brand" />
 
                 <p className="mb-6 max-w-[400px] text-lg leading-8 font-medium max-[639px]:mb-5 max-[639px]:text-base max-[639px]:leading-7">
-                  Your request is now with me. My reply will reach you by
-                  email.
+                  Your request is now with me for review. Once it is approved,
+                  you will receive an email and Access will open to you.
                 </p>
 
                 <p className="mb-10 max-w-[400px] text-lg leading-7 font-medium text-[#767676] max-[639px]:mb-8 max-[639px]:text-base">
@@ -180,7 +180,7 @@ const AccessApplicationStep3 = () => {
                   href="/access/guide"
                   className="btnGradient mb-8 inline-flex w-auto items-center justify-center gap-x-4 px-8 py-4 text-lg duration-300 hover:gap-x-6 max-[639px]:w-full max-[639px]:py-3.5 max-[639px]:text-base"
                 >
-                  GO TO ACCESS
+                  WHAT HAPPENS NEXT
                   <img
                     src="/images/icons/arrow-right.png"
                     alt=""

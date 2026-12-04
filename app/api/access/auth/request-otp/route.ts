@@ -5,6 +5,7 @@ import {
 import {
   createOtpChallenge,
   findApplicantByEmail,
+  isApprovedStatus,
 } from '@/lib/accessAuthDb'
 import { sendAccessOtpEmail } from '@/lib/resend'
 import { NextResponse } from 'next/server'
@@ -55,6 +56,21 @@ export async function POST(request: Request) {
           },
         },
         { status: 404 }
+      )
+    }
+
+    // Access opens only after the request is approved in the admin panel.
+    // No code is sent until then; the page explains where they stand.
+    if (!isApprovedStatus(applicant.status)) {
+      const awaiting = applicant.status === 'pending' || applicant.status === 'under_review'
+      return NextResponse.json(
+        {
+          state: awaiting ? 'awaiting_approval' : 'closed',
+          error: awaiting
+            ? 'Your request is still being reviewed.'
+            : 'Access is not available for this request.',
+        },
+        { status: 403 }
       )
     }
 

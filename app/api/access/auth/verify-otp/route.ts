@@ -58,6 +58,8 @@ export async function POST(request: Request) {
         invalid: 'That code is incorrect. Please try again.',
         too_many_attempts:
           'Too many attempts. Request a new code to continue.',
+        not_approved:
+          'Access is not open for this email address yet. You will receive an email once your request is approved.',
       } as const
 
       return NextResponse.json(

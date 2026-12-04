@@ -31,6 +31,11 @@ export type AccessSessionRecord = {
   fullName: string
 }
 
+/** Access opens only once the admin has approved the request. */
+export function isApprovedStatus(status: string) {
+  return status === 'approved'
+}
+
 type ApplicationRow = {
   id: string
   email: string
@@ -149,7 +154,7 @@ export async function verifyOtpChallenge(input: {
   | { ok: true; applicant: AccessApplicant; sessionToken: string; expiresAt: Date }
   | {
       ok: false
-      reason: 'not_found' | 'expired' | 'invalid' | 'too_many_attempts'
+      reason: 'not_found' | 'expired' | 'invalid' | 'too_many_attempts' | 'not_approved'
     }
 > {
   const emailNormalized = normalizeEmail(input.email)
@@ -217,6 +222,10 @@ export async function verifyOtpChallenge(input: {
 
     const row = appResult.rows[0]
     if (!row) return { ok: false as const, reason: 'not_found' as const }
+    // Only approved applicants may enter (status can change after the code was sent).
+    if (!isApprovedStatus(row.status)) {
+      return { ok: false as const, reason: 'not_approved' as const }
+    }
 
     const sessionToken = generateSessionToken()
     const expiresAt = sessionExpiresAt()
@@ -280,6 +289,7 @@ export async function getSessionByToken(
        FROM access_sessions s
        INNER JOIN access_applications a ON a.id = s.application_id
        WHERE s.token_hash = $1
+         AND a.status = 'approved'
        LIMIT 1`,
       [tokenHash]
     )

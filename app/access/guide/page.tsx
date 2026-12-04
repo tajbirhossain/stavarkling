@@ -6,7 +6,7 @@ import AccessGuide from '@/components/access/AccessGuide'
 export const metadata: Metadata = {
   title: 'Your path through Access | Stavarkling',
   description:
-    'How the three stages of Access work, and what to do after your request has been received.',
+    'How the three stages of Access work, and what happens after your request has been received.',
 }
 
 export default function AccessGuidePage() {

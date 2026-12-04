@@ -10,18 +10,18 @@ import styles from './AccessGuide.module.css'
 const NOW_STEPS = [
   {
     numeral: 'I',
-    title: 'Open Access',
-    text: 'The button at the end of this page leads into the private Access section.',
+    title: 'Personal review',
+    text: 'Your request is read personally. There is nothing you need to do in the meantime.',
   },
   {
     numeral: 'II',
-    title: 'Enter your email',
-    text: 'Use the same email address you applied with.',
+    title: 'Approval by email',
+    text: 'Once your request is approved, you will receive an email. If it does not arrive, look in your spam folder.',
   },
   {
     numeral: 'III',
-    title: 'Confirm your private code',
-    text: 'A short code arrives in your inbox. If it does not, look in your spam folder.',
+    title: 'Enter Access',
+    text: 'Open Access, enter the email address you applied with, and confirm with the one-time code we send you.',
   },
 ]
 
@@ -32,13 +32,13 @@ type StageState = 'lit' | 'glow' | 'veiled'
 const HOW_IT_OPENS: Record<1 | 2 | 3, { state: StageState; label: string; text: string }> = {
   1: {
     state: 'lit',
-    label: 'Open to you now',
-    text: 'Available as soon as you sign in. Take your time with the artwork and the premise.',
+    label: 'Opens on approval',
+    text: 'Available as soon as your request is approved and you sign in. Take your time with the artwork and the premise.',
   },
   2: {
     state: 'glow',
     label: 'Your choice',
-    text: 'Enter it yourself, whenever you are ready. No approval is needed.',
+    text: 'Enter it yourself, whenever you are ready. No further approval is needed.',
   },
   3: {
     state: 'veiled',
@@ -119,7 +119,7 @@ export default function AccessGuide() {
             <Divider />
           </div>
           <p className={`${styles.lede} ${styles.reveal}`} data-reveal>
-            Your request has been received.
+            Your request has been received and is awaiting approval.
             <br />
             Three stages lie ahead. Each one reveals a little more.
           </p>
@@ -131,11 +131,11 @@ export default function AccessGuide() {
           className={`${styles.glass} ${styles.nowPanel} ${styles.reveal}`}
           data-reveal
         >
-          <p className={styles.panelKicker}>BEGIN HERE</p>
+          <p className={styles.panelKicker}>WHERE YOU ARE NOW</p>
           <h2 id="guide-now" className={styles.panelTitle}>
-            What to do now
+            What happens next
           </h2>
-          <p className={styles.panelSub}>Your first stage is already waiting for you.</p>
+          <p className={styles.panelSub}>Your request is with me for personal review.</p>
 
           <ol className={styles.nowSteps}>
             {NOW_STEPS.map((step) => (
@@ -222,7 +222,9 @@ export default function AccessGuide() {
               <img src="/images/icons/arrow-right.png" alt="" className={styles.ctaArrow} />
             </Link>
           </div>
-          <p className={styles.ctaNote}>Sign in with the email address you applied with.</p>
+          <p className={styles.ctaNote}>
+            Once your approval email arrives, sign in with the email address you applied with.
+          </p>
         </section>
       </main>
     </div>
