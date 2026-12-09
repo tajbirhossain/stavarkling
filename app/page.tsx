@@ -107,7 +107,7 @@ export default function Home() {
           <div className="containerMain ml-auto flex flex-row items-center justify-between gap-y-0 max-[1023px]:flex-col max-[1023px]:gap-y-12">
             <div className="w-1/3 text-left max-[1023px]:w-full max-[1023px]:text-center">
               <h4 className="hero-reveal mb-4 text-lg font-bold text-brand max-[639px]:text-base">
-                THE WORLD CAN SEE IT. YOU CAN OWN IT.
+                WHAT IF VALUE IS THE DECISION
               </h4>
               <h1 className="hero-reveal relative mb-13 text-7xl leading-none font-semibold max-[767px]:text-6xl max-[639px]:mb-10 max-[639px]:text-[2.625rem] max-[639px]:leading-[1.1] before:absolute before:bottom-[-1.25rem] before:left-0 before:h-0.5 before:w-10 before:translate-x-0 before:bg-brand before:content-[''] max-[1023px]:before:left-1/2 max-[1023px]:before:-translate-x-1/2">
                 Universe.{" "}
