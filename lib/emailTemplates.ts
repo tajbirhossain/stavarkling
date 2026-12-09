@@ -7,6 +7,8 @@
 // each email (colours, layout, ornaments) stays here in code. Edited wording is
 // stored in the email_templates table; anything not stored uses the defaults.
 
+export type PersonalTemplateKey = 'personal-note' | 'personal-letter' | 'personal-update'
+
 export type TemplateKey =
   | 'application-received'
   | 'access-approved'
@@ -14,6 +16,14 @@ export type TemplateKey =
   | 'stage3-promotion'
   | 'acquisition-confirmation'
   | 'acquisition-alert'
+  | PersonalTemplateKey
+
+/**
+ * automatic: sent by the system on its own.
+ * personal: chosen by the admin when writing a message in Messages; the
+ * message they write is placed inside the template.
+ */
+export type TemplateGroup = 'automatic' | 'personal'
 
 export type FieldKind = 'line' | 'text'
 
@@ -29,7 +39,10 @@ export type VariableDef = { name: string; description: string; sample: string }
 
 export type TemplateDef = {
   key: TemplateKey
+  group: TemplateGroup
   name: string
+  /** Personal templates only: a one-line description for the picker in Messages. */
+  summary?: string
   /** Who receives it. */
   recipient: string
   /** When it is sent. */
@@ -79,10 +92,25 @@ const PREHEADER: FieldDef = {
 const KICKER: FieldDef = { id: 'kicker', label: 'Small heading above the title', kind: 'line' }
 const HEADING: FieldDef = { id: 'heading', label: 'Title', kind: 'line', required: true }
 const GREETING: FieldDef = { id: 'greeting', label: 'Greeting', kind: 'line' }
+const PERSONAL_GREETING: FieldDef = {
+  ...GREETING,
+  help: 'If you leave the recipient name empty when sending, a greeting that uses their name becomes "Hello,".',
+}
+const SIGN_OFF: FieldDef = { id: 'signOff', label: 'Sign-off', kind: 'text' }
+const SIGNATURE: FieldDef = { id: 'signature', label: 'Signature', kind: 'line' }
+const PERSONAL_VARS: VariableDef[] = [FIRST_NAME_VAR, FULL_NAME_VAR, CONTACT_VAR]
+
+/** Example message shown in previews and test sends of personal templates. */
+export const SAMPLE_PERSONAL_MESSAGE = [
+  'Thank you for your note. I wanted to write to you personally rather than send something automatic.',
+  'This is where the message you write in Messages appears. Paragraphs, *italic*, **bold** and lists all work here:',
+  '- one point\n- another point',
+].join('\n\n')
 
 export const EMAIL_TEMPLATES: TemplateDef[] = [
   {
     key: 'application-received',
+    group: 'automatic',
     name: 'Application received',
     recipient: 'Applicant',
     sentWhen: 'Right after someone submits an access application.',
@@ -124,6 +152,7 @@ export const EMAIL_TEMPLATES: TemplateDef[] = [
   },
   {
     key: 'access-approved',
+    group: 'automatic',
     name: 'Access approved',
     recipient: 'Applicant',
     sentWhen: 'When you approve their access request (status set to Approved). The button opens Access.',
@@ -165,6 +194,7 @@ export const EMAIL_TEMPLATES: TemplateDef[] = [
   },
   {
     key: 'access-otp',
+    group: 'automatic',
     name: 'Sign-in code',
     recipient: 'Applicant',
     sentWhen: 'When someone asks for a one-time code to enter Access. The code itself is always shown below the text.',
@@ -190,6 +220,7 @@ export const EMAIL_TEMPLATES: TemplateDef[] = [
   },
   {
     key: 'stage3-promotion',
+    group: 'automatic',
     name: 'Promoted to Stage 3',
     recipient: 'Applicant',
     sentWhen: 'When you move someone to Stage 3 (The Decision), or approve their request for it.',
@@ -231,6 +262,7 @@ export const EMAIL_TEMPLATES: TemplateDef[] = [
   },
   {
     key: 'acquisition-confirmation',
+    group: 'automatic',
     name: 'Acquisition enquiry received',
     recipient: 'Collector',
     sentWhen: 'Right after a collector sends a private acquisition enquiry.',
@@ -262,6 +294,7 @@ export const EMAIL_TEMPLATES: TemplateDef[] = [
   },
   {
     key: 'acquisition-alert',
+    group: 'automatic',
     name: 'New acquisition enquiry (to you)',
     recipient: 'You (private@stavarkling.com)',
     sentWhen:
@@ -285,7 +318,105 @@ export const EMAIL_TEMPLATES: TemplateDef[] = [
         'A collector has sent a private acquisition enquiry about Stavarkle #1 for EUR 1,000,000. Your target is to reply within 24 hours. It is also in the admin panel.',
     },
   },
+
+  // ——— Personal message templates (chosen in Messages > Compose) ———
+  {
+    key: 'personal-note',
+    group: 'personal',
+    name: 'Personal note',
+    summary: 'The signature Stavarkling card, with a title and your message.',
+    recipient: 'Anyone you write to',
+    sentWhen: 'When you choose it while writing a message in Messages. Your message goes after the greeting.',
+    variables: PERSONAL_VARS,
+    fields: [
+      SUBJECT,
+      PREHEADER,
+      KICKER,
+      { ...HEADING, required: false },
+      PERSONAL_GREETING,
+      SIGN_OFF,
+      SIGNATURE,
+    ],
+    defaults: {
+      subject: 'A personal note from Stavarkling',
+      preheader: 'A personal message from Stavarkling.',
+      kicker: 'A personal note',
+      heading: 'Universe. Decided.',
+      greeting: 'Dear {{firstName}},',
+      signOff: 'With warm regards,',
+      signature: 'Stavarkling',
+    },
+  },
+  {
+    key: 'personal-letter',
+    group: 'personal',
+    name: 'Simple letter',
+    summary: 'A quiet, letter-style email: no title, just your words.',
+    recipient: 'Anyone you write to',
+    sentWhen: 'When you choose it while writing a message in Messages. Your message goes after the greeting.',
+    variables: PERSONAL_VARS,
+    fields: [
+      SUBJECT,
+      PERSONAL_GREETING,
+      SIGN_OFF,
+      SIGNATURE,
+      { id: 'footnote', label: 'Small print', kind: 'text' },
+    ],
+    defaults: {
+      subject: 'A note from Stavarkling',
+      greeting: 'Dear {{firstName}},',
+      signOff: 'Kind regards,',
+      signature: 'Stavarkling',
+      footnote: 'You can reply to this email directly, or write to {{contactEmail}}.',
+    },
+  },
+  {
+    key: 'personal-update',
+    group: 'personal',
+    name: 'Update with highlight',
+    summary: 'The card design with a highlight box after your message, for news or next steps.',
+    recipient: 'Anyone you write to',
+    sentWhen: 'When you choose it while writing a message in Messages. Your message goes after the greeting, above the highlight box.',
+    variables: PERSONAL_VARS,
+    fields: [
+      SUBJECT,
+      PREHEADER,
+      KICKER,
+      HEADING,
+      PERSONAL_GREETING,
+      { id: 'boxLabel', label: 'Highlight box: small label', kind: 'line' },
+      { id: 'boxTitle', label: 'Highlight box: title', kind: 'line' },
+      { id: 'boxText', label: 'Highlight box: text', kind: 'text' },
+      SIGN_OFF,
+      SIGNATURE,
+    ],
+    defaults: {
+      subject: 'An update from Stavarkling',
+      preheader: 'An update on Universe. Decided.',
+      kicker: 'Private Access',
+      heading: 'An update for you',
+      greeting: 'Dear {{firstName}},',
+      boxLabel: 'Stavarkle #1',
+      boxTitle: 'Universe. Decided.',
+      boxText: 'An artwork. An experiment.\nAn outcome yet to be decided.',
+      signOff: 'With warm regards,',
+      signature: 'Stavarkling',
+    },
+    textDefaults: {
+      boxText: 'An artwork. An experiment. An outcome yet to be decided.',
+    },
+  },
 ]
+
+export const PERSONAL_TEMPLATE_KEYS: PersonalTemplateKey[] = [
+  'personal-note',
+  'personal-letter',
+  'personal-update',
+]
+
+export function isPersonalTemplateKey(value: unknown): value is PersonalTemplateKey {
+  return PERSONAL_TEMPLATE_KEYS.includes(value as PersonalTemplateKey)
+}
 
 const BY_KEY = new Map(EMAIL_TEMPLATES.map((t) => [t.key, t]))
 
@@ -360,6 +491,13 @@ export function validateContent(
     }
   }
   return errors
+}
+
+/** {{names}} in a personal message that no personal template can fill in. */
+export function unknownVariables(message: string): string[] {
+  const known = new Set(PERSONAL_VARS.map((v) => v.name))
+  const found = [...message.matchAll(VAR_RE)].map((m) => m[1]).filter((n) => !known.has(n))
+  return [...new Set(found)]
 }
 
 export function sampleVariables(key: TemplateKey): Record<string, string> {
@@ -460,8 +598,12 @@ function renderCard(
   if (has(c.kicker)) {
     rows.push(`<tr><td align="center" style="padding:20px 40px 0; font-family:${f}; font-size:11px; letter-spacing:0.34em; color:#9a2349; text-transform:uppercase;">${inline(c.kicker, vars)}</td></tr>`)
   }
-  rows.push(`<tr><td align="center" style="padding:14px 40px 0; font-family:${f}; font-size:31px; line-height:1.25; font-weight:normal; color:#2a1f23;">${inline(c.heading, vars)}</td></tr>`)
-  rows.push(`<tr><td align="center" aria-hidden="true" style="padding:22px 40px 0; font-family:${f}; font-size:13px; line-height:1; letter-spacing:0.6em; color:#d3a3b4;">&middot; &#10022; &middot;</td></tr>`)
+  if (has(c.heading)) {
+    rows.push(`<tr><td align="center" style="padding:14px 40px 0; font-family:${f}; font-size:31px; line-height:1.25; font-weight:normal; color:#2a1f23;">${inline(c.heading, vars)}</td></tr>`)
+  }
+  if (has(c.kicker) || has(c.heading)) {
+    rows.push(`<tr><td align="center" aria-hidden="true" style="padding:22px 40px 0; font-family:${f}; font-size:13px; line-height:1; letter-spacing:0.6em; color:#d3a3b4;">&middot; &#10022; &middot;</td></tr>`)
+  }
   if (has(c.greeting)) {
     rows.push(`<tr><td style="padding:30px 40px 0; ${bodyText}">${inline(c.greeting, vars)}</td></tr>`)
   }
@@ -484,6 +626,13 @@ function renderCard(
 
   if (has(c.note)) {
     rows.push(`<tr><td style="padding:26px 40px 0; font-family:${f}; font-size:16px; line-height:1.75; font-style:italic; color:#6b5f63;">${rich(c.note, vars, { p: 'margin:0 0 12px;', list: listStyle, li: 'margin-bottom:6px;' }, { bare: true })}</td></tr>`)
+  }
+
+  if (has(c.signOff) || has(c.signature)) {
+    const lines: string[] = []
+    if (has(c.signOff)) lines.push(rich(c.signOff, vars, { p: 'margin:0 0 6px;', list: listStyle, li: '' }, { bare: true }))
+    if (has(c.signature)) lines.push(`<span style="font-style:italic; color:#9a2349;">${inline(c.signature, vars)}</span>`)
+    rows.push(`<tr><td style="padding:26px 40px 0; ${bodyText}">${lines.join('<br />')}</td></tr>`)
   }
 
   if (opts.button && has(c.buttonLabel)) {
@@ -576,6 +725,45 @@ function renderSimple(
 </div>`
 }
 
+// "Letter" design: personal letters. No title, left-aligned, signed at the end.
+function renderLetter(c: TemplateContent, vars: Vars, opts: { contactEmail: string }): string {
+  const f = SERIF
+  const contact = esc(opts.contactEmail)
+  const body = 'margin:0 0 16px; font-size:16px; line-height:1.7; color:#2a2a2a;'
+  const list = 'margin:0 0 16px; padding-left:22px; font-size:16px; line-height:1.7; color:#2a2a2a;'
+  const parts: string[] = []
+  parts.push(`<p style="margin:0 0 28px; color:#9a2349; letter-spacing:0.42em; font-size:12px; text-transform:uppercase;">Stavarkling</p>`)
+  if (has(c.greeting)) parts.push(`<p style="${body}">${inline(c.greeting, vars)}</p>`)
+  parts.push(rich(c.intro, vars, { p: body, list, li: 'margin-bottom:6px;' }))
+  if (has(c.signOff) || has(c.signature)) {
+    const lines: string[] = []
+    if (has(c.signOff)) lines.push(rich(c.signOff, vars, { p: 'margin:0 0 4px;', list, li: '' }, { bare: true }))
+    if (has(c.signature)) lines.push(`<span style="font-style:italic; color:#9a2349;">${inline(c.signature, vars)}</span>`)
+    parts.push(`<p style="margin:28px 0 0; font-size:16px; line-height:1.7; color:#2a2a2a;">${lines.join('<br />')}</p>`)
+  }
+  if (has(c.footnote)) {
+    const note = 'margin:0; font-size:13px; line-height:1.6; color:#767676; font-style:italic;'
+    parts.push(`<div style="margin:30px 0 0; padding:18px 0 0; border-top:1px solid #ecd5dc;">${rich(c.footnote, vars, { p: note, list: `${note} padding-left:20px;`, li: 'margin-bottom:4px;' })}</div>`)
+  }
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light only" />
+    <title>${esc(fillPlain(c.subject, vars))}</title>
+  </head>
+  <body style="margin:0; padding:0; background:#f6eef0;" bgcolor="#f6eef0">
+    <div style="font-family:${f}; background:#f6eef0; padding:36px 14px 44px;">
+      <div style="max-width:560px; margin:0 auto; background:#fffdfd; border:1px solid #ecd5dc; border-radius:14px; padding:40px 38px;">
+        ${parts.join('\n        ')}
+      </div>
+      <p style="max-width:560px; margin:18px auto 0; text-align:center; font-size:13px; letter-spacing:0.06em;"><a href="mailto:${contact}" style="color:#9a2349; text-decoration:none;">${contact}</a></p>
+    </div>
+  </body>
+</html>`
+}
+
 function textOf(lines: (string | null | undefined | false)[]) {
   return lines
     .filter((l): l is string => typeof l === 'string')
@@ -598,9 +786,31 @@ export type RenderContext =
       country: string | null
       message: string | null
     }
+  | {
+      key: PersonalTemplateKey
+      /** May be empty: the greeting then falls back to "Hello,". */
+      fullName: string
+      contactEmail: string
+      /** What the admin wrote. Same formatting rules as the template fields. */
+      message: string
+    }
 
 function firstNameOf(fullName: string) {
   return fullName.trim().split(/\s+/)[0] || 'there'
+}
+
+const NAME_VAR_RE = /\{\{\s*(firstName|fullName)\s*\}\}/
+
+/**
+ * A whole rendered email as an HTML fragment (the <body> content in a <div>
+ * that keeps the body's background), for senders such as Zoho Mail that
+ * expect message content rather than a full document.
+ */
+export function emailBodyFragment(html: string): string {
+  const match = html.match(/<body([^>]*)>([\s\S]*)<\/body>/i)
+  if (!match) return html
+  const style = match[1].match(/style="([^"]*)"/i)?.[1] ?? ''
+  return `<div style="${style}">${match[2].trim()}</div>`
 }
 
 export function renderEmail(content: TemplateContent, ctx: RenderContext): RenderedEmail {
@@ -731,6 +941,43 @@ export function renderEmail(content: TemplateContent, ctx: RenderContext): Rende
         ]),
       }
     }
+    case 'personal-note':
+    case 'personal-letter':
+    case 'personal-update': {
+      const name = ctx.fullName.trim()
+      const vars = {
+        firstName: name ? firstNameOf(name) : '',
+        fullName: name,
+        contactEmail: ctx.contactEmail,
+      }
+      // The admin's message takes the place of the opening text.
+      const m: TemplateContent = { ...c, intro: ctx.message }
+      if (!name && NAME_VAR_RE.test(m.greeting)) m.greeting = 'Hello,'
+      const html =
+        ctx.key === 'personal-letter'
+          ? renderLetter(m, vars, { contactEmail: ctx.contactEmail })
+          : renderCard(m, vars, {
+              contactEmail: ctx.contactEmail,
+              box: { centered: true, italic: true },
+            })
+      const sign = [p(m.signOff, vars), p(m.signature, vars)].filter(Boolean).join('\n')
+      return {
+        subject: plain(c.subject, vars),
+        html,
+        text: textOf([
+          ctx.key !== 'personal-letter' && has(c.kicker) && plain(c.kicker, vars).toUpperCase(),
+          ctx.key !== 'personal-letter' && p(c.heading, vars), '',
+          p(m.greeting, vars), '',
+          plain(ctx.message, vars), '',
+          (has(c.boxLabel) || has(c.boxTitle)) &&
+            [p(c.boxLabel, vars), p(c.boxTitle, vars)].filter(Boolean).join(' - ').toUpperCase(),
+          p(t.boxText, vars), '',
+          sign || null, '',
+          p(c.footnote, vars), '',
+          ctx.key !== 'personal-letter' && ctx.contactEmail,
+        ]),
+      }
+    }
   }
 }
 
@@ -755,5 +1002,9 @@ export function sampleContext(key: TemplateKey, contactEmail: string, siteUrl: s
         country: s.country,
         message: 'I would like to know more about the provenance of the piece.',
       }
+    case 'personal-note':
+    case 'personal-letter':
+    case 'personal-update':
+      return { key, fullName: s.fullName, contactEmail, message: SAMPLE_PERSONAL_MESSAGE }
   }
 }
